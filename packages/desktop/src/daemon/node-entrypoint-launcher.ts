@@ -19,6 +19,7 @@ type CreateNodeEntrypointInvocationInput = {
   execPath: string;
   isPackaged: boolean;
   packagedRunnerPath: string | null;
+  packagedWarningFilterPath?: string | null;
   entrypoint: NodeEntrypointSpec;
   argvMode: NodeEntrypointArgvMode;
   args: string[];
@@ -68,10 +69,15 @@ export function createNodeEntrypointInvocation(
       throw new Error("Packaged node entrypoint runner is required for desktop launches.");
     }
 
+    if (!input.packagedWarningFilterPath) {
+      throw new Error("Packaged warning filter path is required for desktop launches.");
+    }
+
     return {
       command: input.execPath,
       args: [
-        "--disable-warning=DEP0040",
+        "--require",
+        input.packagedWarningFilterPath,
         input.packagedRunnerPath,
         input.argvMode,
         input.entrypoint.entryPath,

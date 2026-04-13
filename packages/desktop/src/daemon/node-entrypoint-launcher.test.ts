@@ -11,6 +11,11 @@ const CLI_ENTRYPOINT: NodeEntrypointSpec = {
 };
 
 describe("node-entrypoint-launcher", () => {
+  const PACKAGED_RUNNER_PATH =
+    "/Applications/Paseo.app/Contents/Resources/app.asar/dist/daemon/node-entrypoint-runner.js";
+  const PACKAGED_WARNING_FILTER_PATH =
+    "/Applications/Paseo.app/Contents/Resources/app.asar.unpacked/dist/daemon/dep0040-warning-filter.js";
+
   describe("parseCliPassthroughArgsFromArgv", () => {
     it("returns null when no CLI args are provided", () => {
       expect(
@@ -84,13 +89,43 @@ describe("node-entrypoint-launcher", () => {
   });
 
   describe("createNodeEntrypointInvocation", () => {
+    it("requires a warning filter for packaged launches", () => {
+      expect(() =>
+        createNodeEntrypointInvocation({
+          execPath: "/Applications/Paseo.app/Contents/MacOS/Paseo",
+          isPackaged: true,
+          packagedRunnerPath: PACKAGED_RUNNER_PATH,
+          packagedWarningFilterPath: null,
+          entrypoint: CLI_ENTRYPOINT,
+          argvMode: "node-script",
+          args: ["ls"],
+          baseEnv: { PATH: "/usr/bin" },
+        }),
+      ).toThrow("Packaged warning filter path is required for desktop launches.");
+    });
+
+    it("uses a DEP0040-only warning filter for packaged launches", () => {
+      const invocation = createNodeEntrypointInvocation({
+        execPath: "/Applications/Paseo.app/Contents/MacOS/Paseo",
+        isPackaged: true,
+        packagedRunnerPath: PACKAGED_RUNNER_PATH,
+        packagedWarningFilterPath: PACKAGED_WARNING_FILTER_PATH,
+        entrypoint: CLI_ENTRYPOINT,
+        argvMode: "node-script",
+        args: ["ls"],
+        baseEnv: { PATH: "/usr/bin" },
+      });
+
+      expect(invocation.args.slice(0, 2)).toEqual(["--require", PACKAGED_WARNING_FILTER_PATH]);
+    });
+
     it("uses the packaged runner when the desktop app is packaged", () => {
       expect(
         createNodeEntrypointInvocation({
           execPath: "/Applications/Paseo.app/Contents/MacOS/Paseo",
           isPackaged: true,
-          packagedRunnerPath:
-            "/Applications/Paseo.app/Contents/Resources/app.asar/dist/daemon/node-entrypoint-runner.js",
+          packagedRunnerPath: PACKAGED_RUNNER_PATH,
+          packagedWarningFilterPath: PACKAGED_WARNING_FILTER_PATH,
           entrypoint: CLI_ENTRYPOINT,
           argvMode: "node-script",
           args: ["ls", "--json"],
@@ -99,8 +134,9 @@ describe("node-entrypoint-launcher", () => {
       ).toEqual({
         command: "/Applications/Paseo.app/Contents/MacOS/Paseo",
         args: [
-          "--disable-warning=DEP0040",
-          "/Applications/Paseo.app/Contents/Resources/app.asar/dist/daemon/node-entrypoint-runner.js",
+          "--require",
+          PACKAGED_WARNING_FILTER_PATH,
+          PACKAGED_RUNNER_PATH,
           "node-script",
           "/tmp/paseo-cli.js",
           "ls",
@@ -139,8 +175,8 @@ describe("node-entrypoint-launcher", () => {
         createNodeEntrypointInvocation({
           execPath: "/Applications/Paseo.app/Contents/MacOS/Paseo",
           isPackaged: true,
-          packagedRunnerPath:
-            "/Applications/Paseo.app/Contents/Resources/app.asar/dist/daemon/node-entrypoint-runner.js",
+          packagedRunnerPath: PACKAGED_RUNNER_PATH,
+          packagedWarningFilterPath: PACKAGED_WARNING_FILTER_PATH,
           entrypoint: CLI_ENTRYPOINT,
           argvMode: "node-script",
           args: ["--dev"],
@@ -149,8 +185,9 @@ describe("node-entrypoint-launcher", () => {
       ).toEqual({
         command: "/Applications/Paseo.app/Contents/MacOS/Paseo",
         args: [
-          "--disable-warning=DEP0040",
-          "/Applications/Paseo.app/Contents/Resources/app.asar/dist/daemon/node-entrypoint-runner.js",
+          "--require",
+          PACKAGED_WARNING_FILTER_PATH,
+          PACKAGED_RUNNER_PATH,
           "node-script",
           "/tmp/paseo-cli.js",
           "--dev",
