@@ -86,6 +86,16 @@ function resolvePackagedNodeEntrypointRunnerPath(): string {
   );
 }
 
+function resolvePackagedWarningFilterPath(): string {
+  return path.join(
+    process.resourcesPath,
+    "app.asar.unpacked",
+    "dist",
+    "daemon",
+    "dep0040-warning-filter.js",
+  );
+}
+
 function assertPathExists(input: { label: string; filePath: string }): string {
   if (!existsSync(input.filePath)) {
     throw new Error(`${input.label} is missing at ${input.filePath}`);
@@ -212,6 +222,12 @@ export function createNodeEntrypointInvocation(input: {
       ? assertPathExists({
           label: "Bundled node entrypoint runner",
           filePath: resolvePackagedNodeEntrypointRunnerPath(),
+        })
+      : null,
+    packagedWarningFilterPath: app.isPackaged
+      ? assertPathExists({
+          label: "Bundled warning filter",
+          filePath: resolvePackagedWarningFilterPath(),
         })
       : null,
     entrypoint: input.entrypoint,
